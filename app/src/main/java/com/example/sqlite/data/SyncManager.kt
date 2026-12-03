@@ -9,10 +9,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/**
- * Sincroniza automáticamente al recuperar señal y reintenta cada 5 minutos (RF-25, RNF-14).
- * No bloquea la interfaz: todo corre en el scope de la aplicación (RNF-12).
- */
 class SyncManager(
     context: Context,
     private val repo: TrasladoRepository,
@@ -47,7 +43,6 @@ class SyncManager(
         scope.launch { if (hayConexion()) repo.sincronizarPendientes() }
     }
 
-    /** Sincronización pedida por el técnico. Devuelve un mensaje para mostrar. */
     suspend fun sincronizarAhora(): String {
         if (!hayConexion()) return "Sin conexión: tus traslados siguen guardados en el dispositivo"
         val n = repo.sincronizarPendientes()

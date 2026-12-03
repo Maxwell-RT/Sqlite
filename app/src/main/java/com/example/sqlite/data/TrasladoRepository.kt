@@ -1,13 +1,13 @@
 package com.example.sqlite.data
 
-import com.example.sqlite.data.remote.ServidorSimulado
+import com.example.sqlite.data.remote.ServidorCostos
 import com.example.sqlite.util.Fmt
+import com.example.sqlite.util.Validaciones
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
-/** Fila de un reporte agrupado (clientes, contratos, técnicos o vehículos). */
 data class FilaReporte(val clave: String, val traslados: Int, val km: Double, val costo: Double)
 
 data class Reporte(
@@ -17,7 +17,6 @@ data class Reporte(
     val porTecnico: List<FilaReporte>,
     val porVehiculo: List<FilaReporte>
 ) {
-    /** CSV con separador ';' para abrir directo en Excel en configuración regional chilena. */
     fun aCsv(desde: String, hasta: String): String {
         val sb = StringBuilder("Reporte de costos de traslado;$desde;$hasta\n")
         sb.append("Agrupación;Clave;Traslados;Km;Costo CLP\n")
@@ -33,16 +32,8 @@ data class Reporte(
     }
 }
 
-/**
- * Traslados: flujo del técnico (RF-03 a RF-09), revisión del jefe (RF-10 a RF-12),
- * reportes de gerencia (RF-13 a RF-15) y sincronización (RF-25 a RF-27).
- */
-class TrasladoRepository(private val db: AppDatabase) {
-
-    private val servidor = ServidorSimulado(db)
+class TrasladoRepository(private val db: AppDatabase, private val servidor: ServidorCostos) {
     private val mutexSync = Mutex()
-
-    // ---------- Técnico ----------
 
     fun visitasDelDia(tecnicoId: Long, fecha: String): Flow<List<Visita>> = db.visitaDao().delDia(tecnicoId, fecha)
     fun activo(tecnicoId: Long): Flow<Traslado?> = db.trasladoDao().activo(tecnicoId)
@@ -78,7 +69,7 @@ class TrasladoRepository(private val db: AppDatabase) {
         check(t.estado == EstadoTraslado.EN_CURSO) { "El traslado ya fue finalizado" }
         val paradas = db.paradaDao().deTraslado(trasladoId)
         val kmPrevio = paradas.lastOrNull()?.kmLlegada ?: t.kmInicio
-        require(kmLlegada >= kmPrevio) { "El kilometraje no puede ser menor a $kmPrevio" }
+        require(Validaciones.kmValido(kmLlegada, kmPrevio)) { "El kilometraje no puede ser menor a $kmPrevio" }
         db.paradaDao().insertar(
             Parada(
                 trasladoId = trasladoId, orden = paradas.size + 1, centroId = centroId,
@@ -88,7 +79,6 @@ class TrasladoRepository(private val db: AppDatabase) {
         db.registrar(t.tecnicoId, "PARADA_REGISTRADA", "traslado=${t.uuid}; centro=$centroId; km=$kmLlegada")
     }
 
-    /** Cierra el traslado y lo deja listo para validar y sincronizar (RF-07). */
     suspend fun finalizar(trasladoId: Long, kmFin: Int?, peajesUltimoTramo: Int?, ubicacion: Pair<Double, Double>?) {
         require(kmFin != null) { "Ingresa el kilometraje final" }
         require(peajesUltimoTramo == null || peajesUltimoTramo >= 0) { "Los peajes no pueden ser negativos" }
@@ -96,7 +86,7 @@ class TrasladoRepository(private val db: AppDatabase) {
         check(t.estado == EstadoTraslado.EN_CURSO) { "El traslado ya fue finalizado" }
         val paradas = db.paradaDao().deTraslado(trasladoId)
         val kmPrevio = paradas.lastOrNull()?.kmLlegada ?: t.kmInicio
-        require(kmFin >= kmPrevio) { "El kilometraje final no puede ser menor a $kmPrevio" }
+        require(Validaciones.kmValido(kmFin, kmPrevio)) { "El kilometraje final no puede ser menor a $kmPrevio" }
 
         val peajesTotal = paradas.sumOf { it.peajes } + (peajesUltimoTramo ?: 0)
         db.trasladoDao().actualizar(
@@ -110,11 +100,8 @@ class TrasladoRepository(private val db: AppDatabase) {
         db.registrar(t.tecnicoId, "TRASLADO_FINALIZADO", "traslado=${t.uuid}; km_fin=$kmFin; peajes=$peajesTotal")
     }
 
-    // ---------- Jefe de servicio ----------
-
     fun todosCerrados(): Flow<List<Traslado>> = db.trasladoDao().todosCerrados()
 
-    /** Valida, observa o rechaza un traslado dejando trazabilidad (RF-11). */
     suspend fun revisar(trasladoId: Long, jefeId: Long, nuevoEstado: String, comentario: String) {
         require(nuevoEstado == EstadoTraslado.VALIDADO || nuevoEstado == EstadoTraslado.OBSERVADO || nuevoEstado == EstadoTraslado.RECHAZADO) {
             "Estado inválido"
@@ -132,40 +119,25 @@ class TrasladoRepository(private val db: AppDatabase) {
         db.registrar(jefeId, "TRASLADO_$nuevoEstado", "traslado=${t.uuid}; comentario=${comentario.trim()}")
     }
 
-    // ---------- Gerencia / Finanzas ----------
-
-    /** Solo cuentan traslados VALIDADOS con costo calculado: el mismo período da el mismo resultado (RNF-14). */
     fun construirReporte(
         traslados: List<Traslado>, cat: Catalogo, desdeTs: Long, hastaTs: Long
-    ): Reporte {
-        val validos = traslados.filter {
-            it.estado == EstadoTraslado.VALIDADO && it.costoTotal != null && it.inicioTs in desdeTs..hastaTs
-        }
-        fun km(t: Traslado) = t.distanciaOficial ?: ((t.kmFin ?: t.kmInicio) - t.kmInicio).toDouble()
-        fun agrupar(clave: (Traslado) -> String): List<FilaReporte> =
-            validos.groupBy(clave).map { (k, lista) ->
-                FilaReporte(k, lista.size, lista.sumOf { km(it) }, lista.sumOf { it.costoTotal ?: 0.0 })
-            }.sortedByDescending { it.costo }
+    ): Reporte = ReporteBuilder.construir(traslados, cat, desdeTs, hastaTs)
 
-        return Reporte(
-            total = FilaReporte("Total", validos.size, validos.sumOf { km(it) }, validos.sumOf { it.costoTotal ?: 0.0 }),
-            porCliente = agrupar { cat.cliente(it.destinoId) },
-            porContrato = agrupar { cat.contrato(it.destinoId) },
-            porTecnico = agrupar { cat.usuario(it.tecnicoId) },
-            porVehiculo = agrupar { cat.vehiculo(it.vehiculoId) }
-        )
-    }
-
-    // ---------- Sincronización (RF-25 a RF-27) ----------
-
-    /**
-     * Envía al servidor los traslados cerrados que aún no se sincronizan.
-     * Si falla, el traslado queda en ERROR con el motivo y se reintenta en la próxima pasada (RNF-14).
-     * @return cantidad de traslados sincronizados.
-     */
     suspend fun sincronizarPendientes(): Int = mutexSync.withLock {
+        val pendientes = db.trasladoDao().pendientesSync()
+        if (pendientes.isEmpty()) return@withLock 0
+
+        try {
+            servidor.prepararLote()
+        } catch (e: Exception) {
+            val motivo = e.message ?: "Error desconocido"
+            pendientes.forEach { db.trasladoDao().actualizar(it.copy(syncEstado = EstadoSync.ERROR, syncError = motivo)) }
+            db.registrar(null, "SYNC_ERROR", "lote=${pendientes.size}; motivo=$motivo")
+            return@withLock 0
+        }
+
         var exitosos = 0
-        for (t in db.trasladoDao().pendientesSync()) {
+        for (t in pendientes) {
             try {
                 val r = servidor.procesar(t, db.paradaDao().deTraslado(t.id))
                 db.trasladoDao().actualizar(

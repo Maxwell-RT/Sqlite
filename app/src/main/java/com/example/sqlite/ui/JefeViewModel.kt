@@ -22,13 +22,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Lógica de la pantalla del jefe de servicio técnico (RF-10 a RF-12). */
 class JefeViewModel(
     private val auth: AuthRepository,
     private val repo: TrasladoRepository,
     admin: AdminRepository,
 ) : ViewModel() {
-
     private data class Filtros(val tecnico: Long?, val fecha: String, val estado: String?, val soloDesviados: Boolean)
 
     private val compartir = SharingStarted.WhileSubscribed(5_000)

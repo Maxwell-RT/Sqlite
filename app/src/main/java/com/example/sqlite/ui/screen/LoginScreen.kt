@@ -62,6 +62,7 @@ fun LoginScreen(vm: AuthViewModel) {
             label = { Text("Usuario") },
             singleLine = true,
             enabled = !cargando,
+            isError = error != null,
             modifier = Modifier.fillMaxWidth(),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -80,6 +81,7 @@ fun LoginScreen(vm: AuthViewModel) {
             label = { Text("Contraseña") },
             singleLine = true,
             enabled = !cargando,
+            isError = error != null,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth(),

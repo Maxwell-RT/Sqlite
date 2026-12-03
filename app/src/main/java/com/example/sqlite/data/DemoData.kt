@@ -2,13 +2,7 @@ package com.example.sqlite.data
 
 import com.example.sqlite.util.Fmt
 
-/**
- * Datos iniciales de demostración para poder probar la app sin servidor.
- * Contraseña de todos los usuarios demo: 1234
- * (Las coordenadas son aproximadas y los nombres de clientes/contratos son de ejemplo.)
- */
 object DemoData {
-
     suspend fun cargar(db: AppDatabase) {
         if (db.usuarioDao().contar() == 0) sembrarBase(db)
         asegurarVisitasDeHoy(db)
@@ -49,13 +43,12 @@ object DemoData {
         db.registrar(null, "DATOS_DEMO", "Carga inicial de datos de demostración")
     }
 
-    /** Si hoy no hay visitas asignadas, crea algunas de ejemplo para los técnicos demo. */
     private suspend fun asegurarVisitasDeHoy(db: AppDatabase) {
         val hoy = Fmt.hoy()
         if (db.visitaDao().contarDelDia(hoy) > 0) return
         val t1 = db.usuarioDao().porUsername("tecnico1")
         val t2 = db.usuarioDao().porUsername("tecnico2")
-        // Centros por nombre no es estable; se toman por id creciente (1 = base).
+
         val v = db.visitaDao()
         if (t1 != null) {
             v.insertar(Visita(tecnicoId = t1.id, centroId = 2, fecha = hoy, descripcion = "Mantención preventiva de equipo"))

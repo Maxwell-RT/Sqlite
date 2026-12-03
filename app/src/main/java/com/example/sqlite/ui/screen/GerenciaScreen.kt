@@ -16,7 +16,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,16 +31,19 @@ import com.example.sqlite.data.Usuario
 import com.example.sqlite.ui.GerenciaViewModel
 import com.example.sqlite.util.Fmt
 
-/** Pantalla de Gerencia y Finanzas: costo por cliente, contrato, técnico y vehículo (RF-13 a RF-15). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GerenciaScreen(vm: GerenciaViewModel, usuario: Usuario, alSalir: () -> Unit) {
+fun GerenciaScreen(vm: GerenciaViewModel, usuario: Usuario, alSalir: () -> Unit, alVerIndicadores: () -> Unit) {
     val ctx = LocalContext.current
     val desde by vm.desde.collectAsState()
     val hasta by vm.hasta.collectAsState()
     val reporte by vm.reporte.collectAsState()
 
-    Scaffold(topBar = { BarraSuperior("TeqRuta · Gerencia y Finanzas", usuario, alSalir) }) { padding ->
+    Scaffold(topBar = {
+        BarraSuperior("TeqRuta · Gerencia y Finanzas", usuario, alSalir) {
+            TextButton(onClick = alVerIndicadores) { Text("UF / US$") }
+        }
+    }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -55,7 +60,7 @@ fun GerenciaScreen(vm: GerenciaViewModel, usuario: Usuario, alSalir: () -> Unit)
             }
             val r = reporte
             if (r == null) {
-                Text("Ingresa un período válido con formato AAAA-MM-DD.", color = MaterialTheme.colorScheme.error)
+                Text("Ingresa un período válido (AAAA-MM-DD) y que \"Desde\" no sea posterior a \"Hasta\".", color = MaterialTheme.colorScheme.error)
             } else {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp)) {
@@ -80,6 +85,10 @@ fun GerenciaScreen(vm: GerenciaViewModel, usuario: Usuario, alSalir: () -> Unit)
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp)
                 ) { Text("Exportar reporte (CSV / Excel)") }
+                OutlinedButton(
+                    onClick = alVerIndicadores,
+                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                ) { Text("Ver costo en UF y dólares (indicadores del día)") }
 
                 Seccion("Por cliente", r.porCliente)
                 Seccion("Por contrato (rentabilidad)", r.porContrato)

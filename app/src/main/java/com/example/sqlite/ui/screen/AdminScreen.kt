@@ -42,7 +42,6 @@ import com.example.sqlite.util.Fmt
 
 private val SECCIONES = listOf("Técnicos", "Vehículos", "Centros", "Tramos", "Tarifas", "Visitas", "Parámetros", "Bitácora")
 
-/** Mantenedores del administrador (RF-16 a RF-19) + asignación de visitas y consulta de la bitácora. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminScreen(vm: AdminViewModel, usuario: Usuario, alSalir: () -> Unit) {
@@ -76,7 +75,6 @@ fun AdminScreen(vm: AdminViewModel, usuario: Usuario, alSalir: () -> Unit) {
     }
 }
 
-/** Lista con botones Nuevo / Editar / Activar-Desactivar y su formulario. */
 @Composable
 private fun <T> Mantenedor(
     datos: List<T>,

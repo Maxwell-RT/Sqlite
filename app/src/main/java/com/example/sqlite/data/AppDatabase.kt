@@ -5,11 +5,6 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-/**
- * Base de datos local (Room / SQLite) de TeqRuta.
- * Es la fuente de verdad en el dispositivo: permite trabajar sin conexión (RNF-02, RNF-03).
- * Usa un archivo nuevo ("teqruta.db") para no mezclarse con el antiguo "productos.db".
- */
 @Database(
     entities = [
         Usuario::class, Vehiculo::class, Centro::class, Tramo::class, Tarifa::class,
@@ -45,7 +40,6 @@ abstract class AppDatabase : RoomDatabase() {
     }
 }
 
-/** Atajo para escribir en la bitácora inmutable. */
 suspend fun AppDatabase.registrar(usuarioId: Long?, accion: String, detalle: String) {
     bitacoraDao().insertar(
         Bitacora(ts = System.currentTimeMillis(), usuarioId = usuarioId, accion = accion, detalle = detalle)

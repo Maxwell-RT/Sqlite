@@ -6,7 +6,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Sci-Fi HUD / FUI Typography (Monospace Tactical Readouts)
 val Typography = Typography(
     bodyLarge = TextStyle(
         fontFamily = FontFamily.Monospace,

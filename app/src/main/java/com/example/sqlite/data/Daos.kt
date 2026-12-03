@@ -66,7 +66,6 @@ interface TramoDao {
     @Query("SELECT * FROM tramos ORDER BY origenId, destinoId")
     fun todos(): Flow<List<Tramo>>
 
-    /** Busca el tramo sin importar el sentido. */
     @Query(
         "SELECT * FROM tramos WHERE (origenId = :a AND destinoId = :b) " +
             "OR (origenId = :b AND destinoId = :a) LIMIT 1"
@@ -85,7 +84,6 @@ interface TarifaDao {
     @Query("SELECT * FROM tarifas ORDER BY tipo, vigenteDesde DESC")
     fun todas(): Flow<List<Tarifa>>
 
-    /** Tarifa vigente en un instante dado (RF-21). */
     @Query(
         "SELECT * FROM tarifas WHERE tipo = :tipo AND vigenteDesde <= :ts " +
             "AND (vigenteHasta IS NULL OR vigenteHasta >= :ts) " +
@@ -166,7 +164,6 @@ interface ParadaDao {
     suspend fun insertar(p: Parada): Long
 }
 
-/** Solo inserción y lectura: la bitácora no se edita ni se borra. */
 @Dao
 interface BitacoraDao {
     @Insert

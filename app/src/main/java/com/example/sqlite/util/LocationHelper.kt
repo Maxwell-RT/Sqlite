@@ -12,11 +12,6 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
 
-/**
- * Captura puntual de la ubicación (sin servicios en segundo plano, RNF-11):
- * solo se llama al iniciar y al finalizar un traslado. Usa LocationManager para no
- * depender de Google Play Services. Si no hay permiso o señal, entrega null.
- */
 object LocationHelper {
     private const val ESPERA_MS = 10_000L
     private const val EDAD_MAXIMA_MS = 2 * 60_000L

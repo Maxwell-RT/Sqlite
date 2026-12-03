@@ -55,7 +55,6 @@ import com.example.sqlite.ui.TecnicoViewModel
 import com.example.sqlite.util.Fmt
 import com.example.sqlite.util.LocationHelper
 
-/** Pantalla del técnico: visitas del día, traslado en curso e historial (RF-03 a RF-09, RF-26). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TecnicoScreen(vm: TecnicoViewModel, usuario: Usuario, alSalir: () -> Unit) {
@@ -86,10 +85,8 @@ fun TecnicoScreen(vm: TecnicoViewModel, usuario: Usuario, alSalir: () -> Unit) {
             vm.limpiarMensaje()
         }
     }
-    // Al haber un traslado en curso, se muestra su pestaña.
     LaunchedEffect(activo?.id) { if (activo != null) tab = 1 }
 
-    // --- Ubicación solo al iniciar/finalizar, con consentimiento y permiso (RNF-10, RNF-11) ---
     var pendiente by remember { mutableStateOf<(() -> Unit)?>(null) }
     val lanzadorPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         pendiente?.invoke()
@@ -383,7 +380,6 @@ private fun TabHistorial(historial: List<Traslado>, cat: Catalogo) {
     LazyColumn(Modifier.fillMaxSize()) {
         items(historial, key = { it.id }) { t ->
             TrasladoCard(t = t, cat = cat, mostrarTecnico = false) {
-                // El costo lo calcula el servidor: se ve recién al sincronizar (RNF-06).
                 Text(
                     if (t.costoTotal != null) "Costo calculado: ${Fmt.dinero(t.costoTotal)}" else "Costo: se calcula al sincronizar",
                     style = MaterialTheme.typography.bodyMedium

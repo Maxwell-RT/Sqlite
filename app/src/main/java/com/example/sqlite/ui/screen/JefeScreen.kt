@@ -40,7 +40,6 @@ import com.example.sqlite.ui.JefeViewModel
 import androidx.compose.foundation.layout.Box
 import com.example.sqlite.util.Fmt
 
-/** Pantalla del jefe de servicio técnico (RF-10, RF-11, RF-12). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JefeScreen(vm: JefeViewModel, usuario: Usuario, alSalir: () -> Unit) {
@@ -63,7 +62,6 @@ fun JefeScreen(vm: JefeViewModel, usuario: Usuario, alSalir: () -> Unit) {
         }
     }
 
-    // Se busca por id para que el detalle se actualice si el traslado cambia.
     traslados.firstOrNull { it.id == seleccionadoId }?.let { seleccionado ->
         DetalleTraslado(
             vm = vm, t = seleccionado, cat = cat,
@@ -116,7 +114,6 @@ fun JefeScreen(vm: JefeViewModel, usuario: Usuario, alSalir: () -> Unit) {
     }
 }
 
-/** Detalle con desviación y acciones de validar / observar / rechazar con comentario. */
 @Composable
 private fun DetalleTraslado(vm: JefeViewModel, t: Traslado, cat: com.example.sqlite.data.Catalogo, alCerrar: () -> Unit) {
     val paradas by remember(t.id) { vm.paradas(t.id) }.collectAsState(initial = emptyList())

@@ -1,10 +1,10 @@
 package com.example.sqlite.data
 
 import com.example.sqlite.util.Fmt
+import com.example.sqlite.util.Validaciones
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** Catálogos indexados por id para mostrar nombres en las pantallas. */
 data class Catalogo(
     val usuarios: Map<Long, Usuario> = emptyMap(),
     val vehiculos: Map<Long, Vehiculo> = emptyMap(),
@@ -17,9 +17,7 @@ data class Catalogo(
     fun contrato(centroId: Long) = centros[centroId]?.contrato ?: "—"
 }
 
-/** Mantenedores del administrador (RF-16 a RF-19) y asignación de visitas. */
 class AdminRepository(private val db: AppDatabase) {
-
     val usuarios = db.usuarioDao().todos()
     val vehiculos = db.vehiculoDao().todos()
     val centros = db.centroDao().todos()
@@ -33,27 +31,26 @@ class AdminRepository(private val db: AppDatabase) {
         Catalogo(u.associateBy { it.id }, v.associateBy { it.id }, c.associateBy { it.id })
     }
 
-    // ---------- Usuarios / técnicos ----------
-
     suspend fun guardarUsuario(
         actor: Long?, id: Long?, nombre: String, username: String, password: String, rol: String
     ) {
         require(nombre.isNotBlank()) { "El nombre es obligatorio" }
         val user = username.trim().lowercase()
         require(user.isNotBlank()) { "El usuario es obligatorio" }
+        require(Validaciones.usuarioValido(user)) { "El usuario debe tener 3 a 20 caracteres: letras minúsculas, números, punto o guion bajo" }
         require(Rol.todos.any { it.first == rol }) { "Selecciona un perfil" }
         val repetido = db.usuarioDao().porUsername(user)
         require(repetido == null || repetido.id == id) { "Ya existe un usuario con ese nombre de acceso" }
 
         if (id == null) {
-            require(password.length >= 4) { "La contraseña debe tener al menos 4 caracteres" }
+            require(Validaciones.claveValida(password)) { "La contraseña debe tener al menos 4 caracteres" }
             db.usuarioDao().insertar(
                 Usuario(nombre = nombre.trim(), username = user, passwordHash = Fmt.sha256(password), rol = rol)
             )
             db.registrar(actor, "USUARIO_CREADO", "usuario=$user; rol=$rol")
         } else {
             val actual = db.usuarioDao().porId(id) ?: error("El usuario no existe")
-            require(password.isEmpty() || password.length >= 4) { "La contraseña debe tener al menos 4 caracteres" }
+            require(password.isEmpty() || Validaciones.claveValida(password)) { "La contraseña debe tener al menos 4 caracteres" }
             db.usuarioDao().actualizar(
                 actual.copy(
                     nombre = nombre.trim(), username = user, rol = rol,
@@ -70,15 +67,14 @@ class AdminRepository(private val db: AppDatabase) {
         db.registrar(actor, if (u.activo) "USUARIO_DESACTIVADO" else "USUARIO_ACTIVADO", "usuario=${u.username}")
     }
 
-    // ---------- Vehículos ----------
-
     suspend fun guardarVehiculo(
         actor: Long?, id: Long?, patente: String, descripcion: String, tipo: String, consumo: Double
     ) {
-        val pat = patente.trim().uppercase()
+        val pat = Validaciones.normalizarPatente(patente)
         require(pat.isNotBlank()) { "La patente es obligatoria" }
+        require(Validaciones.patenteValida(pat)) { "Patente inválida: usa el formato AB1234 o BCDF12" }
         require(tipo == TipoVehiculo.PARTICULAR || tipo == TipoVehiculo.EMPRESA) { "Selecciona el tipo de vehículo" }
-        require(consumo > 0) { "El consumo (km por litro) debe ser mayor que 0" }
+        require(Validaciones.consumoValido(consumo)) { "El consumo debe estar entre 0 y 50 km por litro" }
         val repetido = db.vehiculoDao().porPatente(pat)
         require(repetido == null || repetido.id == id) { "Ya existe un vehículo con esa patente" }
 
@@ -100,8 +96,6 @@ class AdminRepository(private val db: AppDatabase) {
         db.vehiculoDao().actualizar(v.copy(activo = !v.activo))
         db.registrar(actor, if (v.activo) "VEHICULO_DESACTIVADO" else "VEHICULO_ACTIVADO", "patente=${v.patente}")
     }
-
-    // ---------- Centros (clínicas / hospitales) ----------
 
     suspend fun guardarCentro(
         actor: Long?, id: Long?, nombre: String, cliente: String, contrato: String,
@@ -138,8 +132,6 @@ class AdminRepository(private val db: AppDatabase) {
         db.registrar(actor, if (c.activo) "CENTRO_DESACTIVADO" else "CENTRO_ACTIVADO", "nombre=${c.nombre}")
     }
 
-    // ---------- Distancias oficiales y peajes por tramo ----------
-
     suspend fun guardarTramo(actor: Long?, id: Long?, origenId: Long, destinoId: Long, distanciaKm: Double, peajes: Int) {
         require(origenId != destinoId) { "El origen y el destino deben ser distintos" }
         require(distanciaKm > 0) { "La distancia debe ser mayor que 0" }
@@ -156,9 +148,6 @@ class AdminRepository(private val db: AppDatabase) {
         }
     }
 
-    // ---------- Tarifas con historial de vigencia ----------
-
-    /** Crea una tarifa nueva y cierra la vigente; nunca borra valores antiguos (RF-19). */
     suspend fun nuevaTarifa(actor: Long?, tipo: String, valor: Double, desdeTexto: String) {
         require(TipoTarifa.todos.any { it.first == tipo }) { "Selecciona el tipo de tarifa" }
         require(valor > 0) { "El valor debe ser mayor que 0" }
@@ -172,8 +161,6 @@ class AdminRepository(private val db: AppDatabase) {
         db.registrar(actor, "TARIFA_CAMBIADA", "tipo=$tipo; valor=$valor; desde=${Fmt.fecha(desde)}; anterior=${abierta?.valor}")
     }
 
-    // ---------- Visitas asignadas ----------
-
     suspend fun guardarVisita(actor: Long?, tecnicoId: Long, centroId: Long, fecha: String, descripcion: String) {
         val tecnico = db.usuarioDao().porId(tecnicoId)
         require(tecnico != null && tecnico.rol == Rol.TECNICO) { "Selecciona un técnico" }
@@ -182,8 +169,6 @@ class AdminRepository(private val db: AppDatabase) {
         db.visitaDao().insertar(Visita(tecnicoId = tecnicoId, centroId = centroId, fecha = fecha.trim(), descripcion = descripcion.trim()))
         db.registrar(actor, "VISITA_ASIGNADA", "tecnico=${tecnico.username}; centro=$centroId; fecha=${fecha.trim()}")
     }
-
-    // ---------- Parámetros ----------
 
     suspend fun guardarUmbral(actor: Long?, valor: Double) {
         require(valor > 0 && valor <= 100) { "El umbral debe estar entre 0 y 100" }

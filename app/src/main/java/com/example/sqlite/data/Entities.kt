@@ -4,8 +4,6 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-// ---------- Constantes de dominio (se guardan como texto en Room) ----------
-
 object Rol {
     const val TECNICO = "TECNICO"
     const val JEFE = "JEFE"
@@ -35,7 +33,6 @@ object EstadoTraslado {
     const val OBSERVADO = "OBSERVADO"
     const val RECHAZADO = "RECHAZADO"
 
-    /** Estados que puede ver un filtro (EN_CURSO no se envía a validación). */
     val filtrables = listOf(
         PENDIENTE to "Pendiente",
         VALIDADO to "Validado",
@@ -81,8 +78,6 @@ object Param {
     const val UMBRAL_DESVIACION = "umbral_desviacion_pct"
 }
 
-// ---------- Entidades ----------
-
 @Entity(tableName = "usuarios", indices = [Index(value = ["username"], unique = true)])
 data class Usuario(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -103,7 +98,6 @@ data class Vehiculo(
     val activo: Boolean = true
 )
 
-/** Clínica, hospital o la base de la empresa (esBase = true). */
 @Entity(tableName = "centros")
 data class Centro(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -117,7 +111,6 @@ data class Centro(
     val activo: Boolean = true
 )
 
-/** Distancia oficial y peajes entre dos centros (vale en ambos sentidos). */
 @Entity(tableName = "tramos", indices = [Index(value = ["origenId", "destinoId"], unique = true)])
 data class Tramo(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -127,7 +120,6 @@ data class Tramo(
     val peajes: Int
 )
 
-/** Tarifa con vigencia. Nunca se borra: al crear una nueva se cierra la anterior. */
 @Entity(tableName = "tarifas")
 data class Tarifa(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -137,7 +129,6 @@ data class Tarifa(
     val vigenteHasta: Long? = null
 )
 
-/** Llamado o visita asignada a un técnico para un día (fecha yyyy-MM-dd). */
 @Entity(tableName = "visitas", indices = [Index(value = ["tecnicoId", "fecha"])])
 data class Visita(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -154,7 +145,6 @@ data class Visita(
 )
 data class Traslado(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    /** Clave de idempotencia: evita duplicados al sincronizar (RF-27). */
     val uuid: String,
     val tecnicoId: Long,
     val vehiculoId: Long,
@@ -169,23 +159,19 @@ data class Traslado(
     val lonFin: Double? = null,
     val kmInicio: Int,
     val kmFin: Int? = null,
-    /** Total de peajes pagados en todo el traslado. */
     val peajes: Int = 0,
     val estado: String = EstadoTraslado.EN_CURSO,
     val syncEstado: String = EstadoSync.PENDIENTE,
     val syncError: String? = null,
-    // --- Los rellena el "servidor" al sincronizar (RNF-06) ---
     val distanciaOficial: Double? = null,
     val desviacionPct: Double? = null,
     val desviado: Boolean = false,
     val costoTotal: Double? = null,
-    // --- Revisión del jefe ---
     val comentarioJefe: String? = null,
     val revisadoPor: Long? = null,
     val revisadoTs: Long? = null
 )
 
-/** Parada en una clínica intermedia dentro de un mismo recorrido (RF-08). */
 @Entity(tableName = "paradas", indices = [Index(value = ["trasladoId"])])
 data class Parada(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -197,7 +183,6 @@ data class Parada(
     val ts: Long
 )
 
-/** Bitácora inmutable: el DAO solo permite insertar y consultar (RNF-07). */
 @Entity(tableName = "bitacora")
 data class Bitacora(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

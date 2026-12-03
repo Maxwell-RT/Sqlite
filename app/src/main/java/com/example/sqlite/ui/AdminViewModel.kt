@@ -22,12 +22,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Mantenedores del administrador (RF-16 a RF-19). Los formularios llegan como mapas clave -> texto. */
 class AdminViewModel(
     private val auth: AuthRepository,
     private val repo: AdminRepository
 ) : ViewModel() {
-
     private val compartir = SharingStarted.WhileSubscribed(5_000)
 
     val catalogo: StateFlow<Catalogo> = repo.catalogo.stateIn(viewModelScope, compartir, Catalogo())
@@ -45,7 +43,6 @@ class AdminViewModel(
 
     private fun actor(): Long? = auth.usuario.value?.id
 
-    /** Ejecuta la operación y avisa al formulario: null = éxito, texto = mensaje de error. */
     private fun ejecutar(alTerminar: (String?) -> Unit, bloque: suspend () -> Unit) {
         viewModelScope.launch {
             _cargando.value = true

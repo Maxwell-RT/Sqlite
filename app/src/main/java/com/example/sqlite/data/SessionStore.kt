@@ -2,7 +2,6 @@ package com.example.sqlite.data
 
 import android.content.Context
 
-/** Sesión persistente (sobrevive a cierres de la app) con expiración (RNF-09). */
 class SessionStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("teqruta_sesion", Context.MODE_PRIVATE)
 
@@ -10,7 +9,6 @@ class SessionStore(context: Context) {
         prefs.edit().putLong(KEY_USER, userId).putLong(KEY_TS, System.currentTimeMillis()).apply()
     }
 
-    /** Devuelve el usuario de la sesión si no ha expirado. */
     fun usuarioVigente(): Long? {
         val id = prefs.getLong(KEY_USER, -1L)
         val ts = prefs.getLong(KEY_TS, 0L)
@@ -22,7 +20,6 @@ class SessionStore(context: Context) {
         prefs.edit().remove(KEY_USER).remove(KEY_TS).apply()
     }
 
-    // Consentimiento para capturar la ubicación (RNF-10), por usuario.
     fun ubicacionConsentida(userId: Long): Boolean = prefs.getBoolean("consent_$userId", false)
 
     fun consentimientoRespondido(userId: Long): Boolean = prefs.contains("consent_$userId")
@@ -34,6 +31,6 @@ class SessionStore(context: Context) {
     private companion object {
         const val KEY_USER = "user_id"
         const val KEY_TS = "login_ts"
-        const val DURACION_MS = 12L * 60 * 60 * 1000 // 12 horas
+        const val DURACION_MS = 12L * 60 * 60 * 1000
     }
 }

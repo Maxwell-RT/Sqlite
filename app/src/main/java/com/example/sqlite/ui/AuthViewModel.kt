@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class AuthViewModel(private val auth: AuthRepository) : ViewModel() {
-
     val usuario = auth.usuario
     val iniciando = auth.iniciando
 

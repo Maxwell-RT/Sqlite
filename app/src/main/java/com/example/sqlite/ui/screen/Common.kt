@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -50,15 +51,20 @@ import com.example.sqlite.data.Traslado
 import com.example.sqlite.data.Usuario
 import com.example.sqlite.util.Fmt
 
-private val Verde = Color(0xFF00FF66) // Neon Green
-private val Ambar = Color(0xFFFFB700) // Neon Amber
-private val Rojo = Color(0xFFFF3366) // Neon Red
-private val Gris = Color(0xFFB0BEC5) // Light Slate Grey
-private val Azul = Color(0xFF00FFFF) // Electric Cyan
+private val Verde = Color(0xFF00FF66)
+private val Ambar = Color(0xFFFFB700)
+private val Rojo = Color(0xFFFF3366)
+private val Gris = Color(0xFFB0BEC5)
+private val Azul = Color(0xFF00FFFF)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BarraSuperior(titulo: String, usuario: Usuario, alSalir: () -> Unit) {
+fun BarraSuperior(
+    titulo: String,
+    usuario: Usuario,
+    alSalir: () -> Unit,
+    acciones: @Composable RowScope.() -> Unit = {},
+) {
     TopAppBar(
         title = {
             Column {
@@ -67,6 +73,7 @@ fun BarraSuperior(titulo: String, usuario: Usuario, alSalir: () -> Unit) {
             }
         },
         actions = {
+            acciones()
             TextButton(onClick = alSalir) {
                 Text("Salir")
             }
@@ -112,7 +119,6 @@ fun Vacio(texto: String) {
     )
 }
 
-/** Indicador de carga centrado con texto opcional para mostrar cuando la app está cargando información. */
 @Composable
 fun IndicadorCarga(
     modifier: Modifier = Modifier,
@@ -134,7 +140,6 @@ fun IndicadorCarga(
     }
 }
 
-/** Superposición translúcida con spinner de carga para operaciones en segundo plano. */
 @Composable
 fun CargandoOverlay(
     texto: String = "Cargando información..."
@@ -185,7 +190,6 @@ fun Titulo(texto: String) {
     )
 }
 
-/** Tarjeta de un traslado, reutilizada por técnico y jefe. */
 @Composable
 fun TrasladoCard(
     t: Traslado,
@@ -218,7 +222,6 @@ fun TrasladoCard(
     }
 }
 
-/** Lista desplegable genérica. Si [textoNinguno] no es null se agrega una opción para limpiar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> Desplegable(
@@ -257,8 +260,6 @@ fun <T> Desplegable(
     }
 }
 
-// ---------- Formularios genéricos (usados por el administrador y varios diálogos) ----------
-
 enum class TipoCampo { TEXTO, NUMERO, DECIMAL, CLAVE, OPCION }
 
 data class Campo(
@@ -268,10 +269,6 @@ data class Campo(
     val opciones: List<Pair<String, String>> = emptyList(),
 )
 
-/**
- * Diálogo de formulario. [alGuardar] recibe los valores y un callback: null = guardado,
- * texto = mensaje de error que se muestra dentro del diálogo.
- */
 @Composable
 fun FormularioDialog(
     titulo: String,

@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Lógica de la pantalla del técnico (RF-03 a RF-09, RF-26). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TecnicoViewModel(
     private val auth: AuthRepository,
@@ -34,7 +33,6 @@ class TecnicoViewModel(
     admin: AdminRepository,
     private val sync: SyncManager,
 ) : ViewModel() {
-
     private val compartir = SharingStarted.WhileSubscribed(5_000)
     private val tecnicoId = auth.usuario.map { it?.id ?: -1L }.distinctUntilChanged()
 
@@ -75,15 +73,11 @@ class TecnicoViewModel(
         _mensaje.value = null
     }
 
-    // ---------- Consentimiento de ubicación (RNF-10) ----------
-
     private fun uid(): Long = auth.usuario.value?.id ?: -1L
 
     fun consentimientoRespondido() = auth.consentimientoRespondido(uid())
     fun ubicacionConsentida() = auth.ubicacionConsentida(uid())
     fun responderConsentimiento(acepta: Boolean) = auth.guardarConsentimiento(uid(), acepta)
-
-    // ---------- Acciones ----------
 
     private fun ejecutar(exito: String? = null, bloque: suspend () -> Unit) {
         viewModelScope.launch {
@@ -122,7 +116,7 @@ class TecnicoViewModel(
     fun finalizar(trasladoId: Long, kmFin: String, peajes: String, ubicacion: Pair<Double, Double>?) =
         ejecutar("Traslado enviado a validación") {
             repo.finalizar(trasladoId, entero(kmFin, "Kilometraje"), entero(peajes, "Peajes"), ubicacion)
-            sync.sincronizarEnSegundoPlano() // si hay señal, se envía de inmediato
+            sync.sincronizarEnSegundoPlano()
         }
 
     fun sincronizarAhora() {
